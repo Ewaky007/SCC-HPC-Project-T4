@@ -5,8 +5,8 @@
 # Usage : sbatch -A r260084 HPL/build/build.slurm   (ou bash ce script sur un noeud ARM)
 #
 # HPL n'a besoin que de deux choses : MPI et une BLAS (DGEMM, DTRSM...).
-#   MPI  : OpenMPI 4.1.7 de spack (pile "gnu")
-#   BLAS : OpenBLAS en version SEQUENTIELLE (1 rang MPI = 1 coeur = 1 thread BLAS)
+#   MPI  : module openmpi/gnu/4.1.7 (pile "gnu")
+#   BLAS : OpenBLAS 0.3.28 (cible NEOVERSEV2) compile dans $WORK/deps, version SEQUENTIELLE (1 rang MPI = 1 coeur = 1 thread BLAS)
 # On utilise le configure d'HPL 2.3 (autotools) plutot qu'un Make.<arch> :
 # c'est plus simple a reproduire, il suffit de lui donner la BLAS.
 # =====================================================================
@@ -14,8 +14,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 source "$ROOT/common/env_romeo.sh"
 load_stack gnu
-spack load openblas 2>/dev/null || echo "[hpl] spack load openblas a echoue (voir probe)"
-OB=$(spack location -i openblas 2>/dev/null || echo /usr)
+[ -f "$DEPS/lib/libopenblas.a" ] || { echo "Lancer d'abord : sbatch -A $ACCOUNT common/build_deps.slurm"; exit 1; }
+OB=$DEPS
 
 MCPU=""
 for c in neoverse-v2 neoverse-v1; do

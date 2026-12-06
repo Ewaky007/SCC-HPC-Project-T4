@@ -19,7 +19,7 @@
 #              memoire du Grace grace au lien NVLink-C2C)
 #   NB         taille de bloc (defaut 1024)
 #   N_HPL      force N
-#   SIF        image apptainer (defaut $WORK/containers/hpc-benchmarks_25.04.sif)
+#   SIF        image singularity (defaut $WORK/containers/hpc-benchmarks_25.04.sif)
 #   LAUNCH     srun (defaut, --mpi=pmix) ; si pmix absent : LAUNCH=mpirun
 #   TAG
 # Exemple : sbatch -A r260084 -N 2 --export=ALL,TAG=final HPL/jobs/hpl_gpu.slurm
@@ -31,7 +31,7 @@ log_env
 N=$SLURM_NNODES; NP=$(( 4 * N ))
 NB=${NB:-1024}; GB=${GB_PER_GPU:-80}; TAG=${TAG:-run}
 SIF=${SIF:-$WORK/containers/hpc-benchmarks_25.04.sif}
-[ -f "$SIF" ] || apptainer pull "$SIF" docker://nvcr.io/nvidia/hpc-benchmarks:25.04
+[ -f "$SIF" ] || { echo "Image absente : $SIF -> lancer d'abord common/pull_container.slurm"; exit 1; }
 P=$(python3 -c "import math;n=$NP;print(max(p for p in range(1,int(math.isqrt(n))+1) if n%p==0))"); Q=$(( NP / P ))
 RUNDIR=$RUNS/hpl/gpu_${TAG}_N${N}_nb${NB}_${SLURM_JOB_ID}; mkdir -p "$RUNDIR"; cd "$RUNDIR"
 if [ -n "${N_HPL:-}" ]; then ARGS="--n $N_HPL"; else ARGS="--mem-gb $(( GB * NP )) --frac 1.0"; fi
@@ -44,12 +44,12 @@ AFF=(--cpu-affinity 0-71:72-143:144-215:216-287 --mem-affinity 0:1:2:3 --gpu-aff
 t0=$(date +%s.%N)
 if [ "${LAUNCH:-srun}" = srun ]; then
     srun --overlap -N $N --ntasks-per-node=4 --cpu-bind=none --mpi=pmix \
-         apptainer run --nv -B "$RUNDIR:/work" "$SIF" \
+         singularity run --nv -B "$RUNDIR:/work" "$SIF" \
          /workspace/hpl.sh --dat /work/HPL.dat "${AFF[@]}" > stdout.txt 2>&1
 else
     load_stack nvhpc
     mpirun -np $NP --map-by ppr:4:node --bind-to none \
-         apptainer run --nv -B "$RUNDIR:/work" "$SIF" \
+         singularity run --nv -B "$RUNDIR:/work" "$SIF" \
          /workspace/hpl.sh --dat /work/HPL.dat "${AFF[@]}" > stdout.txt 2>&1
 fi
 t1=$(date +%s.%N)

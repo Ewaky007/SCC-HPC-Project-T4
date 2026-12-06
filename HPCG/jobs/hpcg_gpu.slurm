@@ -22,7 +22,7 @@ log_env
 N=$SLURM_NNODES; NP=$(( 4 * N ))
 NX=${NX:-256}; NY=${NY:-256}; NZ=${NZ:-256}; RT=${RT:-1800}; TAG=${TAG:-run}
 SIF=${SIF:-$WORK/containers/hpc-benchmarks_25.04.sif}
-[ -f "$SIF" ] || apptainer pull "$SIF" docker://nvcr.io/nvidia/hpc-benchmarks:25.04
+[ -f "$SIF" ] || { echo "Image absente : $SIF -> lancer d'abord common/pull_container.slurm"; exit 1; }
 RUNDIR=$RUNS/hpcg/gpu_${TAG}_N${N}_${NX}x${NY}x${NZ}_rt${RT}_${SLURM_JOB_ID}; mkdir -p "$RUNDIR"; cd "$RUNDIR"
 printf "kind=gpu\nnodes=%s\nnp=%s\nlocal=%sx%sx%s\nrt=%s\ntag=%s\njobid=%s\n" $N $NP $NX $NY $NZ $RT $TAG $SLURM_JOB_ID > meta.txt
 srun --overlap -N $N --ntasks-per-node=1 --cpus-per-task=1 bash "$SLURM_SUBMIT_DIR/common/power_sampler.sh" power 1 &
@@ -32,11 +32,11 @@ ARGS=(--nx $NX --ny $NY --nz $NZ --rt $RT
 t0=$(date +%s.%N)
 if [ "${LAUNCH:-srun}" = srun ]; then
     srun --overlap -N $N --ntasks-per-node=4 --cpu-bind=none --mpi=pmix \
-         apptainer run --nv -B "$RUNDIR:/work" --pwd /work "$SIF" /workspace/hpcg-aarch64.sh "${ARGS[@]}" > stdout.txt 2>&1
+         singularity run --nv -B "$RUNDIR:/work" --pwd /work "$SIF" /workspace/hpcg-aarch64.sh "${ARGS[@]}" > stdout.txt 2>&1
 else
     load_stack nvhpc
     mpirun -np $NP --map-by ppr:4:node --bind-to none \
-         apptainer run --nv -B "$RUNDIR:/work" --pwd /work "$SIF" /workspace/hpcg-aarch64.sh "${ARGS[@]}" > stdout.txt 2>&1
+         singularity run --nv -B "$RUNDIR:/work" --pwd /work "$SIF" /workspace/hpcg-aarch64.sh "${ARGS[@]}" > stdout.txt 2>&1
 fi
 t1=$(date +%s.%N)
 kill $PS 2>/dev/null

@@ -43,7 +43,9 @@ Tous les scripts se lancent **depuis la racine du dépôt**. Les nœuds de login
 sbatch -A r260084 common/probe_romeo.sh
 bash common/fetch_sources.sh all
 
-# 1. compilations (une par épreuve)
+# 1. compilations : d'abord les bibliothèques et le conteneur, puis une par épreuve
+sbatch -A r260084 common/build_deps.slurm        # OpenBLAS, ScaLAPACK, FFTW (OpenMX, HPL)
+sbatch -A r260084 common/pull_container.slurm    # image NVIDIA HPC-Benchmarks arm64 (HPL/HPCG GPU)
 sbatch -A r260084 HemeLB/build/build.slurm
 sbatch -A r260084 OpenMX/build/build.slurm
 sbatch -A r260084 HPL/build/build.slurm
@@ -69,6 +71,7 @@ Les heures GPU sont partagées : chaque phase commence par un test court.
 
 ## Adaptations à ROMEO (communes)
 
-- Compilateurs Intel → GCC (`-mcpu=neoverse-v2`, ou `-v1` si GCC 11) ; MKL → OpenBLAS / ScaLAPACK / FFTW (spack) ; MPI : HPC-X (pile `nvhpc`) ou OpenMPI 4.1.7 spack (pile `gnu`).
+- Compilateurs Intel → GCC 11.5 (`-mcpu=neoverse-v2`, ou `-v1` si GCC 11 ne la connaît pas) ; MKL → OpenBLAS / ScaLAPACK / FFTW compilés par nous ; MPI : HPC-X (pile `nvhpc`) ou module `openmpi/gnu/4.1.7` (pile `gnu`).
+- Conteneurs : SingularityPRO 4.1 (pas d'apptainer), image tirée depuis un nœud ARM. Python système 3.9 sans numpy : les figures se font sur le login après `python3 -m pip install --user numpy matplotlib`.
 - Les consignes « 4 nœuds CPU » = 4 nœuds ROMEO en n'utilisant que les Grace (288 cœurs/nœud).
 - Les comparaisons Iris vs ROMEO (HemeLB) deviennent CPU Grace vs GPU Hopper sur ROMEO.

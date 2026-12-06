@@ -25,7 +25,6 @@ set -uo pipefail
 cd "$SLURM_SUBMIT_DIR"
 source common/env_romeo.sh
 load_stack gnu
-for p in openblas netlib-scalapack fftw; do spack load $p 2>/dev/null; done
 log_env
 
 INPUT=${INPUT:-NVC.dat}; NT=${NT:-1}; BUILD=${BUILD:-O3}; BIND=${BIND:-spread}

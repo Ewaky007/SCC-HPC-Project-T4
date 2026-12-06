@@ -49,8 +49,9 @@ def analyse(rundir, hpl):
             cmd += ["--t0", tt["t0"], "--t1", tt["t1"]]
         out = subprocess.run(cmd, capture_output=True, text=True).stdout
         pw = {k: float(v) for k, v in re.findall(r"^\s+(\w+)\s*:\s+([\d.]+) W", out, re.M)}
-    src = ("module" if "module" in pw else "gpu") if meta.get("kind") == "gpu" else ("hwmon" if "hwmon" in pw else "module")
-    p = pw.get(src)
+    # puissance retenue : "module" = superchips complets (GPU + Grace + memoire), sinon GPU seul ou Grace seul
+    src = next((k for k in ("module", "gpu", "grace") if k in pw), None)
+    p = pw.get(src) if src else None
     return {
         "run": os.path.basename(rundir.rstrip("/")), "kind": meta.get("kind", ""), "tag": meta.get("tag", ""),
         "nodes": meta.get("nodes", ""), "np": meta.get("np", ""), "local": meta.get("local", ""),

@@ -3,7 +3,7 @@
 # HPCG/build/build_hpcg_ref.sh  --  HPCG reference (GitHub hpcg-benchmark) sur CPU Grace
 # =====================================================================
 # Reprend exactement la demarche du journal HPCG (JOURNAL-HPCG.md) sous forme de script :
-#   pile gnu (OpenMPI 4.1.7 spack, hash nkokjyt) + setup/Make.MPI_GCC_OMP copie en
+#   pile gnu (module openmpi/gnu/4.1.7 ; le journal utilisait l'OpenMPI 4.1.7 de spack) + setup/Make.MPI_GCC_OMP copie en
 #   Make.Grace_MPI_GCC_OMP, avec -mcpu adapte a Grace a la place des options x86.
 # Usage : sbatch -A r260084 HPCG/build/build.slurm
 # =====================================================================

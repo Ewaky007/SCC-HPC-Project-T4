@@ -1,6 +1,6 @@
 # OpenMX — trinôme T4
 
-- **Responsables :** Mathéo Brugnon, François Fabre, Kévin William (_à préciser : un seul responsable par épreuve d'après le sujet_)
+- **Responsable :** Kévin William — **Contributeurs :** François Fabre, Mathéo Brugnon
 - **Épreuve :** OpenMX ISC25 (application CPU) — base `DFT_DATA19` du paquet 3.9 + **sources 3.962** (pas la 3.9.9)
 - **Cas :** `Methane.dat` (entraînement), **`NVC.dat` sur 4 nœuds CPU** (benchmark)
 - **Métrique :** « Total Computational Time » (s), plus petit = meilleur
@@ -14,6 +14,7 @@ OpenMX calcule l'état électronique de matériaux par DFT (bases d'orbitales at
 ```bash
 bash common/fetch_sources.sh openmx          # login : openmx3.9.tar.gz ; déposer source3.962.tar.gz dans ~/scc_t4/src
 mkdir -p OpenMX/logs
+sbatch -A r260084 common/build_deps.slurm    # une fois : OpenBLAS, ScaLAPACK, FFTW dans ~/scc_t4/deps
 sbatch -A r260084 OpenMX/build/build.slurm   # nœud ARM -> ~/scc_t4/bin/openmx_O3
 sbatch -A r260084 OpenMX/build/build.slurm O2   # variante pour le levier "options compilateur"
 ```
@@ -24,7 +25,7 @@ Le script repart toujours du `makefile` d'origine (`makefile.orig`) et écrit la
 |---|---|---|
 | `mpicc` (icc) `-O3 -march=core-avx2 -ip -no-prec-div -qopenmp` | `mpicc` (gcc) `-O3 -mcpu=neoverse-v* -fopenmp -fcommon` | options Intel inexistantes ; `-fcommon` car GCC ≥ 10 refuse les globales multiples d'OpenMX |
 | `mpif90` (ifort) | `mpif90` (gfortran) `-fallow-argument-mismatch` | les appels MPI d'ELPA ne passent plus avec gfortran ≥ 10 |
-| MKL : ScaLAPACK, BLACS, FFTW | `netlib-scalapack`, `openblas`, `fftw` (spack) | pas de MKL sur ARM |
+| MKL : ScaLAPACK, BLACS, FFTW | OpenBLAS 0.3.28 + ScaLAPACK 2.2.2 + FFTW 3.3.10 compilés par nous (`common/build_deps.slurm`) | pas de MKL sur ARM, et on ne dépend pas de ce que contient spack |
 | `ifort … -nofor-main -o openmx` | `$(FC) $(OBJS) $(LIB) -lm -o openmx` | gfortran n'injecte pas de `main` |
 | `<emmintrin.h>` (SSE, `Krylov.c`) | `mimic_sse.h` via la macro détectée (`-Dnosse`…) | pas de SSE sur ARM |
 

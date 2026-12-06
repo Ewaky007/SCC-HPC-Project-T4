@@ -58,14 +58,10 @@ fetch_hpcg() {
 }
 
 fetch_container() {
-    echo "== Conteneur NVIDIA HPC-Benchmarks (ARM64 !)"
-    # Le login est x86 : sans --arch arm64, apptainer tirerait l'image x86 -> inutilisable.
-    if command -v apptainer >/dev/null; then
-        [ -f $SIF/hpc-benchmarks_25.04.sif ] || \
-          apptainer pull --arch arm64 $SIF/hpc-benchmarks_25.04.sif docker://nvcr.io/nvidia/hpc-benchmarks:25.04
-    else
-        echo "   apptainer absent sur le login : le pull se fera dans le job (voir HPL/README.md)"
-    fi
+    echo "== Conteneur NVIDIA HPC-Benchmarks"
+    # Le login est x86 : l'image doit etre tiree en version ARM64. Les noeuds GH200 ont
+    # internet (probe) -> on la tire DEPUIS un noeud ARM avec un petit job :
+    echo "   -> sbatch -A $ACCOUNT common/pull_container.slurm"
 }
 
 case $what in

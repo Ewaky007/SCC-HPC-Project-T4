@@ -100,6 +100,13 @@ def main():
                         "-i", os.path.join(a.out, "frame_%04d.png"),
                         "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-pix_fmt", "yuv420p", mp4], check=False)
         print("Video :", mp4)
+    elif len(steps) > 1:
+        # pas de ffmpeg (cas de ROMEO) : GIF anime avec Pillow (installe avec matplotlib)
+        from PIL import Image
+        frames = [Image.open(os.path.join(a.out, f"frame_{k:04d}.png")) for k in range(len(steps))]
+        gif = os.path.join(a.out, "hemelb.gif")
+        frames[0].save(gif, save_all=True, append_images=frames[1:], duration=int(1000 / a.fps), loop=0)
+        print("GIF :", gif)
     print("Images :", a.out)
 
 

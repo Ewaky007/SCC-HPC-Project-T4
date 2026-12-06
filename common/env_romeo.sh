@@ -25,7 +25,7 @@ export WORK=${WORK:-$HOME/scc_t4}
 export SRC=$WORK/src          # sources telechargees (HemePure, OpenMX, HPL...)
 export INPUTS=$WORK/inputs    # cas d'entree (Aneurysm-VIRTUAL, NVC.dat...)
 export RUNS=$WORK/runs        # dossiers d'execution (sorties brutes)
-export SIF=$WORK/containers   # images apptainer
+export SIF=$WORK/containers   # images singularity (.sif)
 mkdir -p "$SRC" "$INPUTS" "$RUNS" "$SIF" 2>/dev/null
 
 # --- CMake recent installe a la main (voir HemeLB/journal_de_bord_hemelb.md)
@@ -36,7 +36,7 @@ fi
 # --- Chargement des modules (seulement sur les noeuds ARM)
 #     Deux "piles" possibles :
 #       nvhpc : compilateurs NVIDIA + HPC-X (OpenMPI CUDA-aware)  -> HemeLB GPU, HemeLB CPU
-#       gnu   : GCC systeme + OpenMPI spack                       -> OpenMX, HPL, HPCG ref
+#       gnu   : GCC systeme + module openmpi/gnu/4.1.7 + $WORK/deps -> OpenMX, HPL, HPCG ref
 load_stack() {
     local stack=${1:-nvhpc}
     if [ "$(uname -m)" != "aarch64" ]; then
@@ -60,10 +60,12 @@ load_stack() {
         unset OMPI_CC OMPI_CXX OMPI_FC
         ;;
       gnu)
-        # environnement ROMEO ARM + OpenMPI 4.1.7 (spack, variante cuda+ucx+slurm)
-        # cf. HPCG/JOURNAL-HPCG.md : hash nkokjyt
-        type romeo_load_armgpu_env >/dev/null 2>&1 && romeo_load_armgpu_env
-        spack load /nkokjyt 2>/dev/null || spack load openmpi@4.1.7 2>/dev/null
+        # GCC 11.5 systeme + module OpenMPI 4.1.7 (GNU) de ROMEO ; pas de spack :
+        # OpenBLAS / ScaLAPACK / FFTW sont compiles par nous dans $WORK/deps
+        # (common/build_deps.slurm), avec ce meme MPI.
+        module load openmpi/gnu/4.1.7
+        export DEPS=$WORK/deps
+        export LD_LIBRARY_PATH=$DEPS/lib:$DEPS/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
         ;;
     esac
     echo "[env] pile=$stack  mpicc=$(command -v mpicc)  host=$(hostname)"

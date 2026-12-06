@@ -11,7 +11,7 @@ Valid : la ligne "||Ax-b||_oo/(eps*(||A||_oo*||x||_oo+||b||_oo)*N)= ... PASSED".
 Rpeak (crete theorique FP64, a citer dans le README) :
   - CPU Grace (Neoverse-V2) : 4 pipelines SIMD 128 bits avec FMA
         = 4 x 2 doubles x 2 flops = 16 flop/cycle/coeur
-        Rpeak = coeurs x 16 x frequence  (frequence : GRACE_GHZ, defaut 3.1 GHz -> a verifier avec le probe)
+        Rpeak = coeurs x 16 x frequence  (frequence : GRACE_GHZ, defaut 3.456 GHz = max mesure par lscpu sur ROMEO)
   - GPU H100 du GH200 : 67 TFLOP/s FP64 Tensor Core par GPU (fiche technique NVIDIA)
 Puissance : moyenne des echantillons (common/power_sampler.sh) entre t0 et t1 (timing.txt).
 """
@@ -23,7 +23,7 @@ import re
 import subprocess
 import sys
 
-GRACE_GHZ = float(os.environ.get("GRACE_GHZ", "3.1"))
+GRACE_GHZ = float(os.environ.get("GRACE_GHZ", "3.456"))  # "CPU max MHz: 3456" (probe ROMEO)
 H100_TF = float(os.environ.get("H100_TF", "67.0"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -66,13 +66,10 @@ def analyse(rundir):
     else:
         rpeak = 288 * nodes * 16 * GRACE_GHZ
     pw = power(rundir)
-    # source de puissance retenue : superchip complet ("module") si dispo, sinon GPU seul (GPU)
-    # ou capteurs Grace (CPU)
-    if meta.get("kind") == "gpu":
-        src = "module" if "module" in pw else "gpu"
-    else:
-        src = "hwmon" if "hwmon" in pw else "module"
-    ref = pw.get(src)
+    # puissance retenue : "module" = superchips complets du/des noeud(s) (GPU + Grace + memoire),
+    # meme convention en CPU et en GPU ; a defaut GPU seul ou Grace seul
+    src = next((k for k in ("module", "gpu", "grace") if k in pw), None)
+    ref = pw.get(src) if src else None
     return {
         "run": os.path.basename(rundir.rstrip("/")), "kind": meta.get("kind", ""), "tag": meta.get("tag", ""),
         "nodes": nodes, **best, "rpeak_gflops": round(rpeak, 1),

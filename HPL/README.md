@@ -19,6 +19,7 @@
 ```bash
 bash common/fetch_sources.sh hpl               # login : hpl-2.3 + conteneur NVIDIA (arm64)
 mkdir -p HPL/logs
+sbatch -A r260084 common/build_deps.slurm      # une fois (partagé avec OpenMX) : OpenBLAS
 sbatch -A r260084 HPL/build/build.slurm        # configure + OpenBLAS séquentiel, GCC -O3 -mcpu=neoverse-v*
 bash HPL/jobs/campaign.sh cpu-test             # N=40000, NB=128/192/256 : comprendre l'effet de NB
 BEST_NB=… bash HPL/jobs/campaign.sh cpu        # run plus gros sur 1 nœud
@@ -33,21 +34,21 @@ bash HPL/jobs/campaign.sh gpu-test             # 1 nœud, petit N : vérifier co
 bash HPL/jobs/campaign.sh gpu                  # 1 nœud NB=576/1024, puis 2 nœuds
 ```
 
-- Image `nvcr.io/nvidia/hpc-benchmarks:25.04` tirée **en arm64** (`apptainer pull --arch arm64`, le login étant x86).
+- Image `nvcr.io/nvidia/hpc-benchmarks:25.04` tirée par `sbatch common/pull_container.slurm` **depuis un nœud ARM** (le login est x86) avec SingularityPRO 4.1 (`singularity`, pas d'`apptainer` sur ROMEO).
 - 1 rang par GPU ; `hpl.sh --cpu-affinity 0-71:72-143:144-215:216-287 --mem-affinity 0:1:2:3 --gpu-affinity 0:1:2:3`.
 - Lancement `srun --mpi=pmix` ; si PMIx n'est pas disponible : `LAUNCH=mpirun`.
 - Taille : environ 80 Go de matrice par GPU (`GB_PER_GPU`), dans la plage conseillée par NVIDIA pour Grace Hopper.
 
 ## 4. Puissance et efficacité énergétique
 
-`common/power_sampler.sh` tourne sur chaque nœud pendant le run. Il relève `nvidia-smi power.draw` (GPU), `module.power.draw` (superchip complet) si le driver le fournit, et les capteurs hwmon du Grace. La moyenne est faite entre le début et la fin de `xhpl` (`timing.txt`).
-**Convention :** GFLOPS/W calculés avec la puissance « module » (GPU + CPU + mémoire) si disponible, sinon GPU seul ; la source est indiquée dans le CSV.
+`common/power_sampler.sh` tourne sur chaque nœud pendant le run. Il relève `nvidia-smi power.draw` (GPU Hopper seul) et les capteurs hwmon de chaque superchip : « Module Power Socket N » (GPU + Grace + mémoire), « Grace Power Socket N » (CPU + LPDDR5X). `nvidia-smi --query-gpu=module.power.draw` n'est pas disponible sur ROMEO (driver 590), d'où hwmon. Limite de puissance relevée : 680 W par module, 900 W par GPU. La moyenne est faite entre le début et la fin de `xhpl` (`timing.txt`).
+**Convention :** GFLOPS/W calculés avec la puissance « module » (somme des 4 superchips du nœud : GPU + CPU + mémoire), en CPU comme en GPU ; la puissance GPU seule et Grace seule sont aussi dans les CSV.
 
 ## 5. Rpeak
 
 | Matériel | Calcul | Rpeak |
 |---|---|---|
-| Grace, 1 nœud | 288 cœurs × 16 flop/cycle (4 pipes 128 bits FMA) × f (3,1 GHz par défaut, à confirmer avec le probe : `GRACE_GHZ`) | ≈ 14,3 TFLOP/s |
+| Grace, 1 nœud | 288 cœurs × 16 flop/cycle (4 pipes 128 bits FMA) × 3,456 GHz (`CPU max MHz` mesuré sur romeo-a050 ; variable `GRACE_GHZ`) | ≈ 15,9 TFLOP/s |
 | H100 (GH200), 1 GPU | FP64 Tensor Core, fiche NVIDIA (`H100_TF`) | 67 TFLOP/s |
 | 1 nœud GPU / 2 nœuds GPU | 4 / 8 × 67 | 268 / 536 TFLOP/s |
 

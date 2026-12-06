@@ -12,7 +12,7 @@
 #
 # Adaptation x86/Intel -> ARM/GNU (c'est une partie de l'epreuve) :
 #     icc/ifort + -march=core-avx2 -ip -qopenmp   ->  mpicc/mpif90 (GCC) + -mcpu=neoverse-v* -fopenmp
-#     MKL (BLAS/LAPACK/ScaLAPACK/BLACS/FFTW)      ->  OpenBLAS + netlib-scalapack + FFTW3 (spack)
+#     MKL (BLAS/LAPACK/ScaLAPACK/BLACS/FFTW)      ->  OpenBLAS + ScaLAPACK + FFTW3 compiles dans $WORK/deps
 #     edition de liens "ifort -nofor-main"         ->  mpif90 (gfortran n'impose pas son main)
 #     -fcommon            : GCC >= 10 refuse les variables globales definies plusieurs fois (style C ancien d'OpenMX)
 #     -fallow-argument-mismatch : gfortran >= 10 refuse les appels MPI "non types" d'ELPA (Fortran)
@@ -28,12 +28,9 @@ OMX=$SRC/openmx3.9
 S=$OMX/source3.962
 [ -d "$S" ] || { echo "Sources absentes : $S (voir common/fetch_sources.sh openmx)"; exit 1; }
 
-# --- bibliotheques numeriques via spack (le probe dit lesquelles existent)
-for p in openblas netlib-scalapack fftw; do
-    spack load $p 2>/dev/null || echo "[openmx] ATTENTION : spack load $p a echoue"
-done
-loc() { spack location -i "$1" 2>/dev/null || echo "/usr"; }
-OPENBLAS=$(loc openblas); SCALAPACK=$(loc netlib-scalapack); FFTW=$(loc fftw)
+# --- bibliotheques numeriques compilees par common/build_deps.slurm
+[ -f "$DEPS/lib/libopenblas.a" ] || { echo "Lancer d'abord : sbatch -A $ACCOUNT common/build_deps.slurm"; exit 1; }
+OPENBLAS=$DEPS; SCALAPACK=$DEPS; FFTW=$DEPS
 
 # --- -mcpu accepte par ce GCC
 MCPU=""

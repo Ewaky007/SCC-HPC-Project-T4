@@ -12,8 +12,9 @@ Usage :
 Sortie : puissance moyenne par source (gpu / module / hwmon) sommee sur tous les GPU/capteurs
          et tous les noeuds, energie (J), et GFLOPS/W.
 Convention retenue pour GFLOPS/W (a ecrire dans le README) :
-   - "module" si disponible (superchip complet : GPU + Grace + memoire) -> le plus honnete,
-   - sinon "gpu" (Hopper seul) en le precisant.
+   - "module" (capteurs hwmon "Module Power Socket N" : superchip complet GPU + Grace + memoire),
+     somme des 4 superchips de chaque noeud -> puissance de calcul du noeud (hors reseau/ventilation),
+   - "gpu" (nvidia-smi, Hopper seul) et "grace" (CPU + LPDDR5X) donnes pour information.
 """
 import argparse
 import glob
@@ -65,7 +66,7 @@ def main():
         print(f"  {src:7s}: {total:9.1f} W en moyenne ({len(series)} capteurs, {hosts} noeud(s))"
               f"  -> energie ~ {total * duration / 1000:.1f} kJ")
     if a.gflops:
-        for src in ("module", "gpu", "hwmon"):
+        for src in ("module", "gpu", "grace"):
             if src in result and result[src] > 0:
                 print(f"  GFLOPS/W ({src}) = {a.gflops / result[src]:.2f}")
 

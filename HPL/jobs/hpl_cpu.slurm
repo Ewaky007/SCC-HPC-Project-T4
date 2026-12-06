@@ -23,7 +23,6 @@ set -uo pipefail
 cd "$SLURM_SUBMIT_DIR"
 source common/env_romeo.sh
 load_stack gnu
-spack load openblas 2>/dev/null
 log_env
 N=$SLURM_NNODES; NP=$(( 288 * N ))
 NB=${NB:-192}; MEM_GB=${MEM_GB:-120}; FRAC=${FRAC:-0.8}; TAG=${TAG:-run}

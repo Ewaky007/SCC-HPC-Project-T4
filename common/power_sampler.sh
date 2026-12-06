@@ -12,8 +12,10 @@
 # Ecrit  <dir>/power_<host>.csv  avec une ligne par echantillon :
 #     t_epoch,source,id,watts
 #   source = gpu      : nvidia-smi power.draw (puissance du GPU Hopper seul)
-#   source = module   : nvidia-smi module.power.draw (superchip complet GPU+CPU+memoire), si dispo
-#   source = hwmon    : capteurs Grace (/sys/class/hwmon, en microwatts -> W), si lisibles
+#   source = module   : superchip complet GPU+Grace+memoire (capteur hwmon "Module Power Socket N",
+#                       ou nvidia-smi module.power.draw si le driver le propose -- pas le cas sur ROMEO)
+#   source = grace    : CPU Grace + sa memoire (hwmon "Grace Power Socket N")
+#   source = cpu / sysio : sous-parties (pour information)
 # common/power_summary.py fait la moyenne sur la fenetre du run.
 # =====================================================================
 dir=${1:-power}
@@ -42,9 +44,19 @@ while true; do
             awk -v t="$t" -F', *' '{print t",module,"$1","$2}' >> "$out"
     fi
     for f in "${hw_files[@]}"; do
-        label=$(cat "$(dirname "$f")/power1_oem_info" 2>/dev/null | tr ' ,' '__')
+        # Sur ROMEO, chaque superchip GH200 expose 4 capteurs (microwatts) :
+        #   "Module Power Socket N" = superchip complet (GPU + Grace + memoire)  -> source "module"
+        #   "Grace Power Socket N"  = CPU Grace + sa memoire LPDDR5X             -> source "grace"
+        #   "CPU Power Socket N"    = coeurs seuls (inclus dans Grace)            -> source "cpu"
+        #   "SysIO Power Socket N"  = entrees/sorties                             -> source "sysio"
+        # On les range dans des sources differentes pour ne pas additionner deux fois la meme chose.
+        label=$(cat "$(dirname "$f")/power1_oem_info" 2>/dev/null)
+        case "$label" in
+            Module*) src=module ;; Grace*) src=grace ;; CPU*) src=cpu ;; SysIO*) src=sysio ;; *) src=hwmon ;;
+        esac
+        sock=$(echo "$label" | grep -o '[0-9]*$')
         uw=$(cat "$f" 2>/dev/null)
-        [ -n "$uw" ] && echo "$t,hwmon,${label:-$(basename $(dirname $(dirname $f)))},$(awk -v u=$uw 'BEGIN{print u/1e6}')" >> "$out"
+        [ -n "$uw" ] && echo "$t,$src,${sock:-0},$(awk -v u=$uw 'BEGIN{print u/1e6}')" >> "$out"
     done
     sleep "$period"
 done
