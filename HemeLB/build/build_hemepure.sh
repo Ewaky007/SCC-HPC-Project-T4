@@ -93,11 +93,14 @@ build_gpu() {
     rm -rf "$bdir" && mkdir -p "$bdir"
     # nvcc vient du toolkit CUDA embarque dans NVHPC ; GCC sert de compilateur hote (-ccbin g++)
     local NVCC; NVCC=$(command -v nvcc || ls -d $NVHPC_ROOT/cuda/bin/nvcc 2>/dev/null | head -1)
+    # nvcc ne connait pas le chemin de mpi.h (seul mpicc le connait) : on le lui donne
+    local MPI_INC; MPI_INC=$(mpicc --showme:incdirs | tr " " ":")
+    export CPATH="$MPI_INC${CPATH:+:$CPATH}"
     cmake -S "$repo/src" -B "$bdir" "${COMMON_OPTS[@]}" \
-          -DHEMELB_GPU_BACKEND=CUDA \
+          -DHEMELB_GPU_BACKEND=CUDA -DCMAKE_CUDA_FLAGS="-I${MPI_INC//:/ -I}" \
           -DCMAKE_CUDA_COMPILER="$NVCC" \
           -DCMAKE_CUDA_ARCHITECTURES=90 \
-          -DHEMELB_CUDA_AWARE_MPI=ON \
+          -DHEMELB_CUDA_AWARE_MPI=OFF \
           -DHEMELB_USE_MPI_PARALLEL_IO=ON \
           -DHEMELB_COMPUTE_ARCHITECTURE=NEUTRAL \
           -DCMAKE_CXX_EXTENSIONS=OFF \

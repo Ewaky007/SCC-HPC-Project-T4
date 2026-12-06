@@ -235,3 +235,51 @@ HemePure embarque TinyXML, ParMETIS, ctemplate et les en-têtes Boost dans `dep/
 2. `campaign.sh test` (Bifurcation) → `status.txt` = VALID en CPU et GPU.
 3. `campaign.sh probe` → temps par pas, choix de `STUDY_STEPS`.
 4. Phases `cpu`, `gpu`, `profile`, `best`, puis figures et README.
+
+---
+
+# Phase 4 — Compilation et premiers runs sur ROMEO (9-10/11/2026)
+
+## Compilation
+
+- `cpu-vec`, `cpu-novec` et `gpu` compilés sur nœud GH200 ; GCC 11.5 accepte `-mcpu=neoverse-v2`.
+- **MPI :** le HPC-X de NVHPC 24.11 bloque au démarrage (`mlx5dv_create_cq failed`, `Hcol library init failed`). `common/test_mpi.slurm` (programme MPI minimal, 72 rangs sur 1 nœud puis 8 rangs sur 2 nœuds) compare 4 piles : HPC-X tel quel ❌, HPC-X sans hcoll ❌, `openmpi/aarch64/4.1.7-cuda` ✅, `openmpi/aarch64/4.1.7` ✅. HemeLB passe sur `openmpi/aarch64/4.1.7-cuda` + `cuda/12.6`, recompilé avec ses dépendances.
+- **GPU, compilation :** `fatal error: mpi.h` dans les `.cu` → chemins MPI donnés à nvcc (`mpicc --showme:incdirs`, `CPATH` + `CMAKE_CUDA_FLAGS`).
+
+## Validation
+
+| Cas | Mode | Résultat |
+|---|---|---|
+| Bifurcation (HemePure CPU, 197 431 sites, 4 500 pas) | CPU 72 rangs | VALID, 370 MLUPS |
+| Bifurcation hires (HemePure-GPU, 2 010 048 sites, 1 000 pas) | GPU 4 | VALID, 5 128 MLUPS |
+| Aneurysm-VIRTUAL (49 484 674 sites, 1 000 pas) | GPU 4 | VALID, 12 920 MLUPS |
+| Aneurysm-VIRTUAL (1 000 pas) | CPU 288 rangs | VALID, 1 375 MLUPS |
+
+Entrées officielles trouvées dans `/gpfs/projet/r260084/HemeLB/` (`input_PP.xml` copié en `input.xml`). Le cas a 50 000 pas, le `<monitoring>` actif, des coupes `ANUplane1..5` tous les 5 000 pas.
+
+## Problèmes résolus pendant les runs
+
+1. **GPU, segmentation fault dans `InitialiseNeighbourLookup`** : cette fonction est parallélisée en OpenMP dans la seule version GPU ; avec 72 threads par rang elle plante → `OMP_NUM_THREADS=1`.
+2. **GPU, `process_vm_readv ... Bad address`** au premier échange : MPI CUDA-aware non supporté par l'UCX du système → recompilation avec `HEMELB_CUDA_AWARE_MPI=OFF`.
+3. **CPU 288 rangs/nœud** : UCX n'arrive pas à ouvrir la carte IB pour 288 processus (`dc` puis `ud` : `Cannot allocate memory`) → `--mca pml ob1 --mca btl self,vader,tcp`.
+4. **GPU 4 nœuds, blocage après le pas 10 200** (même sans aucune sortie, sur des nœuds différents) : lecture de `net/PhasedBroadcastRegular.h`, ligne 120 : `if(this->mSimState->GetTimeStep() % 10000 == 0)`. Le vérificateur d'incompressibilité fait circuler ses messages dans un arbre (10 enfants par nœud) ; au-delà de ~11 rangs l'arbre a 2 niveaux, l'échange s'étale sur plusieurs pas mais n'est traité qu'au pas 10 000 → blocage. Test sans `<monitoring>` sur 4 nœuds : VALID en 70 s. → runs GPU sans monitoring par défaut.
+5. Avertissement UCX sur certains nœuds (2 ports IB sur 4 inactifs) → `UCX_NET_DEVICES=mlx5_0:1` pour les runs GPU.
+6. `sbatch --export` n'accepte pas d'espace dans une valeur (`--output-factor 0.1`) → `--output-factor=0.1`.
+
+## Campagnes (lancées le 10/11, analysées le 06/12)
+
+- GPU (50 000 pas) : 15 runs valides sur 16. Scalabilité 12 496 / 24 257 / 43 947 MLUPS sur 1 / 2 / 4 nœuds (efficacité 97 % et 88 %). Le run à 1 seul GPU échoue (rc=139).
+- CPU (5 000 pas) : tous valides, mais 2 nœuds n'apportent rien (1 398 MLUPS) et 4 nœuds sont 6× plus lents (238 MLUPS).
+
+---
+
+# Phase 5 — Correction du CPU multi-nœuds (06/12/2026)
+
+- Cause : avec `btl tcp`, Open MPI utilise toutes les interfaces, y compris l'Ethernet d'administration (`enP23s23`) → `--mca btl_tcp_if_include ibp3s0` (IP sur InfiniBand).
+- Anciens runs CPU déplacés dans `runs/hemelb_old_tcp/` (gardés comme preuve du problème) ; scalabilité, monitoring et vectorisation relancés sur 1, 2 et 4 nœuds.
+
+## Prochaines étapes
+
+1. Résultats CPU relancés → README §6.2 et §6.3.
+2. Profils MPI (`campaign.sh profile`) : 4 puis 2 nœuds, CPU et GPU.
+3. Meilleur run (GPU 4 nœuds, 50 000 pas) dans `results/best/` + visualisation des coupes `ANUplane`.

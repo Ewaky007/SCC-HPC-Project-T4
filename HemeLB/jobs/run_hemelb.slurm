@@ -55,6 +55,8 @@ mkdir -p "$RUNDIR"
 # --- preparation du dossier : liens vers les fichiers du cas + input.xml modifie
 for f in "$CASEDIR"/*; do [ "$(basename "$f")" != input.xml ] && ln -sf "$f" "$RUNDIR/"; done
 opts=$XMLOPTS; [ -n "$STEPS" ] && opts="$opts --steps $STEPS"
+# GPU : <monitoring> desactive par defaut (bug HemePure-GPU : PhasedBroadcastRegular.h, "% 10000", blocage au-dela de ~11 rangs). GPU_MONITORING=1 pour le garder.
+[ "$MODE" = gpu ] && [ "${GPU_MONITORING:-0}" != 1 ] && opts="$opts --no-monitoring"
 python3 HemeLB/tools/make_input.py "$CASEDIR/input.xml" "$RUNDIR/input.xml" $opts
 cd "$RUNDIR"
 
@@ -88,8 +90,11 @@ fi
 t0=$(date +%s.%N)
 if [ "$MODE" = cpu ]; then
     # RPN rangs repartis egalement sur les 4 sockets Grace, 1 rang = 1 coeur
+    # 288 rangs/noeud : UCX echoue (la carte IB refuse 288 ouvertures : dc/ud "Cannot allocate memory")
+    # -> transport interne d Open MPI : ob1 + vader (memoire partagee) + tcp (entre noeuds)
+    MPI_TRANSPORT=${MPI_TRANSPORT:-"--mca pml ob1 --mca btl self,vader,tcp --mca coll ^hcoll --mca btl_tcp_if_include ibp3s0"}
     PPS=$(( RPN / 4 ))
-    mpirun -np $NP --map-by ppr:${PPS}:socket --bind-to core \
+    mpirun -np $NP --map-by ppr:${PPS}:socket --bind-to core $MPI_TRANSPORT \
            -x PATH -x LD_LIBRARY_PATH "${PRELOAD_OPT[@]}" \
            "$EXE" -in input.xml -out results > run.log 2>&1
 else
@@ -99,9 +104,9 @@ else
         if [ $first = 1 ]; then echo "$h slots=$(( RPN + EXTRA ))" >> hostfile; first=0
         else echo "$h slots=$RPN" >> hostfile; fi
     done
-    export NGPU_PER_NODE=4
+    export NGPU_PER_NODE=4 OMP_NUM_THREADS=1 UCX_NET_DEVICES=${UCX_NET_DEVICES:-mlx5_0:1}   # 1 thread OpenMP/rang : evite le plantage dans LatticeData::InitialiseNeighbourLookup
     mpirun -np $NP --hostfile hostfile --map-by slot --bind-to none \
-           -x PATH -x LD_LIBRARY_PATH -x NGPU_PER_NODE -x MPIPROF_LIB -x MPIPROF_DIR \
+           -x PATH -x LD_LIBRARY_PATH -x NGPU_PER_NODE -x OMP_NUM_THREADS -x UCX_NET_DEVICES -x MPIPROF_LIB -x MPIPROF_DIR \
            bash "$SLURM_SUBMIT_DIR/HemeLB/jobs/gpu_bind.sh" "$EXE" -in input.xml -out results > run.log 2>&1
 fi
 rc=$?

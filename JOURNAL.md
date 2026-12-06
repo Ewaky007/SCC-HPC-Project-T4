@@ -52,3 +52,38 @@ HPL mesure la performance en calcul dense (résolution d'un système linéaire),
 ### HPCG
 - Build de référence scripté (reprend le journal), jobs référence et NVIDIA (`hpcg-aarch64.sh`), contrôle de la durée officielle (≥ 1800 s), rapport HPCG/HPL.
 - À faire : runs officiels de 30 min.
+
+---
+
+## Semaine du 09/11/2026 (suite) — runs sur ROMEO
+
+### HemeLB — Kévin
+- HemePure CPU et GPU compilés et validés sur Aneurysm-VIRTUAL. 1 nœud : 12 920 MLUPS en GPU contre 1 375 en CPU.
+- Pile MPI : le HPC-X de NVHPC ne fonctionne pas sur ROMEO (UCX/hcoll) → `openmpi/aarch64/4.1.7-cuda`, choisi grâce au test `common/test_mpi.slurm`.
+- Problèmes résolus : `mpi.h` introuvable par nvcc, plantage OpenMP à l'initialisation GPU, MPI CUDA-aware impossible, UCX limité à moins de 288 rangs par nœud, bug de HemePure-GPU qui bloque à 4 nœuds avec le monitoring (détails dans `HemeLB/journal_de_bord_hemelb.md`).
+- Campagnes GPU (16 jobs) et CPU (12 jobs) lancées le 10/11.
+
+### Commun
+- Bibliothèques numériques compilées par nous (`common/build_deps.slurm` : OpenBLAS 0.3.28, ScaLAPACK 2.2.2, FFTW 3.3.10) avec `openmpi/aarch64/4.1.7` : pas de dépendance à spack.
+- Conteneurs : pas d'apptainer sur ROMEO → SingularityPRO 4.1, image tirée depuis un nœud ARM (`common/pull_container.slurm`).
+
+### Organisation
+- 13/11 : pré-rendu avec point d'étape envoyé à l'enseignant ; rendu final repoussé de quelques semaines.
+
+---
+
+## Semaine du 30/11/2026
+
+### HemeLB — Kévin
+- Analyse des campagnes : GPU 12 496 / 24 257 / 43 947 MLUPS sur 1 / 2 / 4 nœuds (efficacité 97 % puis 88 %) ; placement 4N+1 rangs : +26 % sur 1 nœud ; écrire 10× plus souvent coûte −33 à −38 %.
+- CPU multi-nœuds anormalement lent (Open MPI passait par l'Ethernet d'administration) → transport TCP forcé sur `ibp3s0`, runs relancés.
+- README HemeLB rempli avec les résultats GPU et la liste des adaptations à ROMEO.
+
+### OpenMX — Kévin
+- Entrées `Methane.dat` et `NVC.dat` récupérées ; sources 3.962 transmises par l'enseignant.
+
+### HPL — François
+- HPL 2.3 netlib compilé (`HPL/build_hpl.sh`, `Make.ARM_Grace`), tests de base validés ; passage à la version NVIDIA en cours.
+
+### HPCG — Mathéo
+- HPCG de référence compilé et scripté ; version NVIDIA en cours.

@@ -63,8 +63,8 @@ gpu)
     for n in 1 2 4; do sub $n $GPU_TIME "MODE=gpu,TAG=scaling$S"; done
     echo "== GPU : frequence d'ecriture x10 plus / x10 moins / aucune"
     for n in 1 2 4; do
-        sub $n $GPU_TIME "MODE=gpu,XMLOPTS=--output-factor 0.1,TAG=outfreq_x10more$S"
-        sub $n $GPU_TIME "MODE=gpu,XMLOPTS=--output-factor 10,TAG=outfreq_x10less$S"
+        sub $n $GPU_TIME "MODE=gpu,XMLOPTS=--output-factor=0.1,TAG=outfreq_x10more$S"
+        sub $n $GPU_TIME "MODE=gpu,XMLOPTS=--output-factor=10,TAG=outfreq_x10less$S"
         sub $n $GPU_TIME "MODE=gpu,XMLOPTS=--no-output,TAG=outfreq_none$S"
     done
     echo "== GPU : levier placement -> 4N rangs (1 GPU inutilise) au lieu de 4N+1"
