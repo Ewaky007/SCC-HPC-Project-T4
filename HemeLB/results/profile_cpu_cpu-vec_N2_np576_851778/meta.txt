@@ -1,0 +1,13 @@
+mode=cpu
+build=cpu-vec
+case=Aneurysm-VIRTUAL
+nodes=2
+np=576
+rpn=288
+extra=1
+xmlopts=
+steps_override=5000
+profile=1
+tag=profile
+jobid=851778
+nodelist=romeo-a[049,057]

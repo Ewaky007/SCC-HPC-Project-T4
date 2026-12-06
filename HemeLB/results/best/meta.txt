@@ -1,0 +1,13 @@
+mode=gpu
+build=gpu
+case=Aneurysm-VIRTUAL
+nodes=4
+np=17
+rpn=4
+extra=1
+xmlopts=
+steps_override=
+profile=0
+tag=best
+jobid=851774
+nodelist=romeo-a[049-050,053,057]

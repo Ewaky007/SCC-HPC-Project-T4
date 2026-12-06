@@ -1,0 +1,28 @@
+Loading openmpi/aarch64/4.1.7-cuda
+  Loading requirement: cuda/12.6
+[env] pile=nvhpc  mpicc=/opt/mpi/openmpi/aarch64/gnu/4.1.7-cuda/bin/mpicc  host=romeo-a049
+===== ENV 2026-12-06T12:55:02+01:00 =====
+host=romeo-a049 arch=aarch64 job=851774 nodes=romeo-a[049-050,053,057]
+Currently Loaded Modulefiles:
+ 1) cuda/12.6 <aL>   2) openmpi/aarch64/4.1.7-cuda  
+
+Key:
+<module-tag>  <aL>=auto-loaded  
+/opt/mpi/openmpi/aarch64/gnu/4.1.7-cuda/bin/mpicc
+gcc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5)
+/opt/mpi/openmpi/aarch64/gnu/4.1.7-cuda/bin/mpirun
+mpirun (Open MPI) 4.1.7
+NVIDIA GH200 120GB, 590.48.01, 900.00 W
+NVIDIA GH200 120GB, 590.48.01, 900.00 W
+NVIDIA GH200 120GB, 590.48.01, 900.00 W
+NVIDIA GH200 120GB, 590.48.01, 900.00 W
+==========================
+make_input: /home/kevwill/scc_t4/runs/hemelb/best_gpu_gpu_N4_np17_851774/input.xml | monitoring supprime (1)
+VALID (Ran for 50000 steps of an intended 50000)
+[Rank 0000000, 7.016088e+01 s, 00000119070656 kB] :: time step 0049600 :: write_image_to_disk 0
+[Rank 0000000, 7.036901e+01 s, 00000119070656 kB] :: time step 0049800 :: write_image_to_disk 0
+[Rank 0000000, 7.057757e+01 s, 00000119070656 kB] :: time step 0050000 :: write_image_to_disk 1
+[Rank 0000000, 7.092752e+01 s, 00000119070656 kB] :: -------------------
+[Rank 0000000, 7.092755e+01 s, 00000119070656 kB] :: SIMULATION FINISHED
+best_gpu_gpu_N4_np17_851774: 42585.78 MLUPS total, 2661.611 MLUPS par GPU (16 rangs de calcul, 49484674 sites, 50000 pas, simulation 58.1 s / total 70.9 s) valide=yes
+RUNDIR=/home/kevwill/scc_t4/runs/hemelb/best_gpu_gpu_N4_np17_851774

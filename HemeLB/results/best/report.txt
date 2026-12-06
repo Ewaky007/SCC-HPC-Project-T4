@@ -1,0 +1,75 @@
+Configured by file input.xml with a 49484674 site geometry.
+There were 4623360 blocks, each with 512 sites (fluid and solid).
+Recorded 0 images.
+Ran with 17 threads.
+Ran for 50000 steps of an intended 50000.
+With 0.000016 seconds per time step.
+Sub-domains info:
+rank: 0, fluid sites: 0
+rank: 1, fluid sites: 2843976
+rank: 2, fluid sites: 2847012
+rank: 3, fluid sites: 3095894
+rank: 4, fluid sites: 3186343
+rank: 5, fluid sites: 3354766
+rank: 6, fluid sites: 3277909
+rank: 7, fluid sites: 3054840
+rank: 8, fluid sites: 3097321
+rank: 9, fluid sites: 3271128
+rank: 10, fluid sites: 3160289
+rank: 11, fluid sites: 3257815
+rank: 12, fluid sites: 2834456
+rank: 13, fluid sites: 3100158
+rank: 14, fluid sites: 3075131
+rank: 15, fluid sites: 3104084
+rank: 16, fluid sites: 2923552
+Timing data:
+Name Local Min Mean Max
+Total 70.6 70.6 70.7 70.9
+Seed Decomposition 6.4e-08 6.4e-08 0.0447 0.0499
+Domain Decomposition 4.13e-06 4.13e-06 0.579 1.16
+File Read 0.158 0.158 2.12 2.69
+Re Read 0 0 0 0
+Unzip 0 0 0.273 0.357
+Moves 0 0 0.065 0.087
+Parmetis 0 0 0 0
+Lattice Data initialisation 6.48 6.29 6.46 6.48
+Lattice Boltzmann 0.145 0.145 14.2 45.1
+LB calc only 56.4 56.4 60.9 63.7
+Monitoring 1.6e-07 0 2.8e-07 9.28e-07
+MPI Send 0.114 0.114 0.361 0.622
+MPI Wait 56.1 10.3 41.4 56.1
+Simulation total 57.7 57.7 57.9 58.1
+Reading communications 0 0 0 0
+Parsing 0 0 0 0
+Read IO 0 0 0 0
+Read Blocks prelim 0 0 0.0424 0.0463
+Read blocks all 0 0 1.89 2.46
+Move Forcing Counts 0 0 0 0
+Move Forcing Data 0 0 0 0
+Block Requirements 0 0 0 0
+Move Counts Sending 0 0 0 0
+Move Data Sending 0 0 0 0
+Populating moves list for decomposition optimisation 0 0 0 0
+Initial geometry reading 0 0 0 0
+Colloid initialisation 0 0 0 0
+Colloid position communication 0 0 0 0
+Colloid velocity communication 0 0 0 0
+Colloid force calculations 0 0 0 0
+Colloid calculations for updating 0 0 0 0
+Colloid outputting 0 0 0 0
+Extraction writing 0.0126 0.0126 1.4 3.09
+Build type: Release
+Optimisation level: -O3 -mcpu=neoverse-v2
+Use SSE3: OFF
+Built at: 
+Reading group size: 2
+Lattice: D3Q19
+Kernel: LBGK
+Wall boundary condition: SIMPLEBOUNCEBACK
+Iolet boundary condition: 
+Wall/iolet boundary condition: 
+Communications options:
+Point to point implementation: Coalesce
+All to all implementation: Separated
+Gathers implementation: Separated
+Separated concerns: OFF

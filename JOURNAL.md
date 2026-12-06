@@ -87,3 +87,12 @@ HPL mesure la performance en calcul dense (résolution d'un système linéaire),
 
 ### HPCG — Mathéo
 - HPCG de référence compilé et scripté ; version NVIDIA en cours.
+
+## Semaine du 06/12
+
+### HemeLB — Kévin
+- Mesures CPU refaites sur nœuds imposés (certains nœuds GH200 étaient 2 à 5× plus lents) : 1 352 / 2 561 / 4 804 MLUPS sur 1 / 2 / 4 nœuds.
+- Meilleur run GPU 4 nœuds : 42 586 MLUPS. Profils MPI CPU/GPU sur 2 et 4 nœuds, visualisation des coupes de l'anévrisme, figures et tableaux. Épreuve HemeLB terminée.
+
+### OpenMX — Kévin
+- Chaîne de compilation et d'exécution validée avec OpenMX 3.9 public (Methane et NVC 4 nœuds valides). En attente de l'archive `source3.962` imposée pour lancer la campagne.

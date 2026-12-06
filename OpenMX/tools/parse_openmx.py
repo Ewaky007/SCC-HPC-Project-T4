@@ -9,7 +9,11 @@ Usage :
 On lit dans le fichier <System.Name>.out :
   - "Utot."                     : energie totale (Hartree) -> doit etre identique entre runs
   - "Total Computational Time"  : temps total (s) = metrique de performance (plus petit = mieux)
-  - "The SCF was achieved"      : critere de validite (convergence)
+  - convergence (critere de validite) : le fichier .out contient l'historique SCF
+    ("SCF=  n  NormRD= x  Uele= y"). OpenMX s'arrete quand la variation d'energie electronique
+    |Uele(n) - Uele(n-1)| passe sous scf.criterion (en Hartree) ; s'il atteint scf.maxIter
+    sans y arriver, le calcul n'a PAS converge. Valide = arret avant maxIter ET
+    (|dUele| < criterion ou NormRD < criterion).
 """
 import argparse
 import csv
@@ -31,13 +35,25 @@ def analyse(rundir):
     full = text + (open(so, errors="replace").read() if os.path.exists(so) else "")
     m = re.search(r"Utot\.\s+(-?\d+\.\d+)", text)
     t = re.search(r"Total Computational Time\s*=\s*([\d.]+)", text)
+    # historique SCF du .out : (iteration, NormRD, Uele)
+    scf = [(int(a), float(b), float(c)) for a, b, c in
+           re.findall(r"SCF=\s*(\d+)\s+NormRD=\s*([\d.eE+-]+)\s+Uele=\s*(-?[\d.eE+-]+)", text)]
+    crit = re.search(r"scf\.criterion\s+([\d.eE+-]+)", text)
+    maxit = re.search(r"scf\.maxIter\s+(\d+)", text)
+    crit = float(crit.group(1)) if crit else 1e-6
+    maxit = int(maxit.group(1)) if maxit else 40
+    converged = False
+    if len(scf) >= 2:
+        d_uele = abs(scf[-1][2] - scf[-2][2])
+        converged = len(scf) < maxit and (d_uele < crit or scf[-1][1] < crit)
     return {
         "run": os.path.basename(rundir.rstrip("/")), "tag": meta.get("tag", ""),
         "input": meta.get("input", ""), "build": meta.get("build", ""), "bind": meta.get("bind", ""),
         "nodes": meta.get("nodes", ""), "np": meta.get("np", ""), "nt": meta.get("nt", ""),
         "utot_hartree": m.group(1) if m else "",
         "time_s": t.group(1) if t else "",
-        "valid": "yes" if ("The SCF was achieved" in full and t) else "NO",
+        "scf_iterations": len(scf),
+        "valid": "yes" if (converged and t) else "NO",
         "profile": meta.get("profile", "0"),
     }
 
@@ -51,7 +67,7 @@ def main():
     dirs = sorted(glob.glob(os.path.join(a.scan, "*"))) if a.scan else [a.rundir]
     rows = [r for r in (analyse(d) for d in dirs if d and os.path.isdir(d)) if r]
     for r in rows:
-        print(f"{r['run']}: temps {r['time_s']} s, Utot {r['utot_hartree']} Ha, valide={r['valid']}")
+        print(f"{r['run']}: temps {r['time_s']} s, Utot {r['utot_hartree']} Ha, {r['scf_iterations']} iterations SCF, valide={r['valid']}")
     if a.csv and rows:
         os.makedirs(os.path.dirname(os.path.abspath(a.csv)), exist_ok=True)
         with open(a.csv, "w", newline="") as f:

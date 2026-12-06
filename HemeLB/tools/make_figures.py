@@ -11,6 +11,10 @@ Produit dans le dossier de sortie :
     effects.png                    4 panneaux : rangs MPI, monitoring, vectorisation, frequence d'ecriture
     tables.md                      tous les chiffres sous forme de tableaux (pour le README / poster)
 Seuls les runs valides (valid=yes) et sans profilage sont utilises.
+
+Runs CPU retenus : certains noeuds de ROMEO etaient 2 a 5x plus lents pendant nos mesures
+(voir README, section 6.2). Pour les comparaisons CPU (scaling / monitoring / vec), on ne garde
+que les runs faits sur des noeuds imposes et identiques d'une variante a l'autre (CPU_RETENUS).
 """
 import csv
 import os
@@ -20,11 +24,21 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
+# numeros de job Slurm des runs CPU retenus (noeuds imposes : a057 pour 1 noeud,
+# a[049-050,053,057] pour 4 noeuds ; 851748 = 2 noeuds sur des noeuds rapides)
+CPU_RETENUS = {"851761", "851762", "851763",   # 1 noeud : scaling, monitoring, vec
+               "851748",                       # 2 noeuds : scaling
+               "851758", "851759", "851760"}   # 4 noeuds : scaling, monitoring, vec
+
+
 def load(path):
     rows = []
     with open(path) as f:
         for r in csv.DictReader(f):
             if r["valid"] != "yes" or r.get("profile", "0") == "1":
+                continue
+            jobid = r["run"].split("_")[-1]
+            if r["mode"] == "cpu" and r["tag"] in ("scaling", "monitoring", "vec") and jobid not in CPU_RETENUS:
                 continue
             r["nodes"] = int(r["nodes"])
             r["np"] = int(r["np"])

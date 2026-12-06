@@ -25,7 +25,7 @@ source "$ROOT/common/env_romeo.sh"
 load_stack gnu
 OPT=${1:-O3}
 OMX=$SRC/openmx3.9
-S=$OMX/source3.962
+S=${OMX_SRC:-$OMX/source3.962}   # OMX_SRC=... pour compiler un autre dossier (test avec la 3.9 publique)
 [ -d "$S" ] || { echo "Sources absentes : $S (voir common/fetch_sources.sh openmx)"; exit 1; }
 
 # --- bibliotheques numeriques compilees par common/build_deps.slurm
@@ -65,8 +65,16 @@ diff makefile.orig makefile > "$ROOT/OpenMX/build/makefile.diff" || true
 echo "[openmx] differences avec l'original -> OpenMX/build/makefile.diff"
 
 make clean >/dev/null 2>&1 || true
-make -j "${NJOBS:-16}" all 2>&1 | tail -20
-make install
+# Le makefile d'OpenMX n'est pas fait pour la compilation parallele : les modules Fortran d'ELPA
+# (elpa2_compute_real.mod...) doivent etre compiles dans l'ordre. On compile d'abord en parallele
+# (rapide, fait l'essentiel du C), puis on termine en serie, ce qui respecte l'ordre des modules.
+# On ne compile que la cible "openmx" (le programme de calcul). "make all" construit aussi une
+# vingtaine d'outils annexes (gcube2oned...) dont certains ne lient pas avec GCC recent
+# ("DSO missing from command line" : -lm oublie) et qui ne servent pas a l'epreuve.
+make -j "${NJOBS:-16}" openmx > make_parallel.log 2>&1 || echo "[openmx] passe parallele incomplete (normal), on termine en serie"
+make openmx 2>&1 | tail -30
+[ -x openmx ] || { echo "[openmx] ECHEC : pas d'executable openmx"; exit 1; }
+mkdir -p ../work && cp openmx ../work/openmx
 mkdir -p "$WORK/bin"
 cp "$OMX/work/openmx" "$WORK/bin/openmx_$OPT"
 { echo "flags=$OFLAGS $SSEDEF"; echo "date=$(date -Is)"; gcc --version | head -1; mpicc --showme 2>/dev/null | head -1; } \

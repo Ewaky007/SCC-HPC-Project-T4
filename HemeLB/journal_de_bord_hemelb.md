@@ -283,3 +283,14 @@ Entrées officielles trouvées dans `/gpfs/projet/r260084/HemeLB/` (`input_PP.xm
 1. Résultats CPU relancés → README §6.2 et §6.3.
 2. Profils MPI (`campaign.sh profile`) : 4 puis 2 nœuds, CPU et GPU.
 3. Meilleur run (GPU 4 nœuds, 50 000 pas) dans `results/best/` + visualisation des coupes `ANUplane`.
+
+---
+
+# Phase 6 — Résultats finaux, profils et visualisation (06/12/2026)
+
+- CPU sur nœuds imposés (a057 ; a[049-050,053,057]) : 1 352 / 2 561 / 4 804 MLUPS sur 1 / 2 / 4 nœuds (efficacité 95 % et 89 %). Vectorisation sans effet (code limité par la mémoire), monitoring −14 % sur 1 nœud.
+- Meilleur run : GPU 4 nœuds, cas officiel complet, **42 586 MLUPS** (job 851774 ; 41 936 sur un second run identique).
+- Profils MPI (libmpiprof) CPU et GPU sur 2 et 4 nœuds : échanges de halo `Isend/Irecv/Waitall` partout ; sur CPU, `MPI_File_open` (initialisation collective) coûte 53 à 66 s par rang ; sur GPU, le temps dans `MPI_Waitall` est surtout le CPU qui attend le GPU. Surcoût du profilage : 0 à 5 %.
+- Soumission avec `--wrap` refusée sans `--mem` → ajouté `--mem=16G`.
+- Visualisation : `hemeXtract` ne compile pas sur ROMEO (`rpc/xdr.h` absent, pas de `pip` pour numpy) → coupes rapatriées et traitées hors de ROMEO. `plot_hemextract.py` corrigé (positions en mètres → mailles, choix automatique du plan) ; nouveau `summary_figure.py`. Le cas couvre un cycle cardiaque (0,8 s) ; le sang stagne dans le dôme de l'anévrisme.
+- Figures de performance et `tables.md` générées ; README sections 6 à 9 complétées. **HemeLB terminé.**

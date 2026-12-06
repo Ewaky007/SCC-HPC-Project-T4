@@ -56,16 +56,19 @@ if [ "$BIND" = spread ]; then
 else
     MAP="ppr:${RPN}:node:PE=$NT"               # rangs empiles dans l'ordre des coeurs
 fi
+# Meme probleme que HemeLB : UCX refuse plus de ~72 processus/noeud sur la carte IB
+# -> transport interne d'Open MPI (vader en memoire partagee, tcp sur IP-over-InfiniBand)
+MPI_TRANSPORT=${MPI_TRANSPORT:-"--mca pml ob1 --mca btl self,vader,tcp --mca coll ^hcoll --mca btl_tcp_if_include ibp3s0"}
 t0=$(date +%s.%N)
-mpirun -np $NP --map-by $MAP --bind-to core -x OMP_NUM_THREADS -x OMP_PLACES -x OMP_PROC_BIND \
+mpirun -np $NP --map-by $MAP --bind-to core $MPI_TRANSPORT -x OMP_NUM_THREADS -x OMP_PLACES -x OMP_PROC_BIND \
        -x PATH -x LD_LIBRARY_PATH "${PRE[@]}" "$EXE" "$INPUT" -nt $NT > stdout.txt 2>&1
 rc=$?
 t1=$(date +%s.%N)
 printf "t0=%s\nt1=%s\nrc=%s\n" "$t0" "$t1" "$rc" > timing.txt
 
-# validite : SCF converge + fin normale
-if grep -q "The SCF was achieved" stdout.txt *.out 2>/dev/null && grep -q "Total Computational Time" *.out 2>/dev/null; then
-    echo VALID > status.txt; else echo "INVALID/FAILED rc=$rc" > status.txt; fi
+# validite : dernier NormRD < Criterion (SCF converge) + fin normale ("Total Computational Time")
+if python3 "$SLURM_SUBMIT_DIR/OpenMX/tools/parse_openmx.py" "$RUNDIR" | grep -q "valide=yes"; then
+    echo "VALID (SCF converge)" > status.txt; else echo "INVALID/FAILED rc=$rc" > status.txt; fi
 cat status.txt
 python3 "$SLURM_SUBMIT_DIR/OpenMX/tools/parse_openmx.py" "$RUNDIR" || true
 [ "$PROFILE" = 1 ] && python3 "$SLURM_SUBMIT_DIR/common/mpiprof_report.py" mpiprof --title "OpenMX NVC ${N} nodes" || true

@@ -19,3 +19,7 @@ __pycache__/
 init.txt
 .DS_Store
 Thumbs.db
+
+# Donnees brutes rapatriees pour la visualisation (trop grosses pour git)
+visu_data/
+*.tgz

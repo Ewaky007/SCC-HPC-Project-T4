@@ -3,11 +3,11 @@
 plot_hemextract.py -- images + petite video a partir d'une sortie texte de hemeXtract
 
 Chaine complete :
-    hemeXtract -X results/Extracted/whole.dat > whole.txt        (binaire HemeLB -> texte)
-    python3 plot_hemextract.py whole.txt --out frames/ --plane xz  (texte -> images PNG + MP4)
+    hemeXtract -X results/Extracted/ANUplane1.dat > ANUplane1.txt   (binaire HemeLB -> texte)
+    python3 plot_hemextract.py ANUplane1.txt --out frames/          (texte -> images PNG + GIF/MP4)
 
 Format du texte (hemeXtract -X) : des lignes de commentaires "# ...", puis une ligne
-d'en-tete du type
+d'en-tete du type (positions en metres, converties en mailles avec "# voxelsz=")
     step grid_x grid_y grid_z velocity(0) velocity(1) velocity(2) pressure
 puis une ligne par site et par pas de temps ecrit.
 
@@ -29,10 +29,12 @@ import matplotlib.pyplot as plt
 
 
 def read_hemextract(path, every=1):
-    """Renvoie (noms_de_colonnes, tableau numpy)"""
-    header, skip = None, 0
+    """Renvoie (noms_de_colonnes, tableau numpy, taille_de_voxel)"""
+    header, skip, voxel = None, 0, None
     with open(path) as f:
         for i, line in enumerate(f):
+            if line.startswith("# voxelsz="):
+                voxel = float(line.split("=")[1])   # taille d'une maille en metres
             if line.startswith("#") or not line.strip():
                 continue
             if line.startswith("step"):
@@ -46,30 +48,37 @@ def read_hemextract(path, every=1):
         data = data[None, :]
     if every > 1:
         data = data[::every]
-    return header, data
+    return header, data, voxel
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("txt")
     ap.add_argument("--out", default="frames")
-    ap.add_argument("--plane", default="xz", choices=["xy", "xz", "yz"])
+    ap.add_argument("--plane", default="auto", choices=["auto", "xy", "xz", "yz"],
+                    help="auto = les deux axes ou la coupe est la plus etendue")
     ap.add_argument("--every", type=int, default=1)
     ap.add_argument("--field", default="speed", help="speed (|v|) ou pressure")
     ap.add_argument("--fps", type=int, default=6)
     a = ap.parse_args()
 
-    names, d = read_hemextract(a.txt, a.every)
+    names, d, voxel = read_hemextract(a.txt, a.every)
     col = {n: i for i, n in enumerate(names)}
     step = d[:, col["step"]]
     xyz = {"x": d[:, col["grid_x"]], "y": d[:, col["grid_y"]], "z": d[:, col["grid_z"]]}
+    # hemeXtract ecrit les positions en metres : on les convertit en numeros de maille
+    if voxel:
+        xyz = {k: np.rint(c / voxel) for k, c in xyz.items()}
+    if a.plane == "auto":
+        etendue = {k: c.max() - c.min() for k, c in xyz.items()}
+        a.plane = "".join(sorted(sorted(etendue, key=etendue.get)[1:]))
 
     if a.field == "pressure":
-        val, label = d[:, col["pressure"]], "pressure"
+        val, label = d[:, col["pressure"]], "pressure (mmHg)"
     else:
         v = [c for c in names if c.startswith("velocity")]
         val = np.sqrt(sum(d[:, col[c]] ** 2 for c in v))
-        label = "|velocity|"
+        label = "|velocity| (m/s)"
 
     h, w = a.plane[0], a.plane[1]
     hi = xyz[h].astype(int) - int(xyz[h].min())
@@ -86,10 +95,10 @@ def main():
         np.fmax.at(img, (wi[m], hi[m]), val[m])
         fig, ax = plt.subplots(figsize=(6, 6))
         im = ax.imshow(img, origin="lower", cmap="inferno", vmin=0, vmax=vmax)
-        ax.set_title(f"HemeLB Aneurysm -- step {int(s)}")
+        ax.set_title(f"{os.path.basename(a.txt).split('.')[0]} -- step {int(s)}")
         ax.set_xlabel(f"grid {h}")
         ax.set_ylabel(f"grid {w}")
-        fig.colorbar(im, ax=ax, label=label + " (lattice/SI units as written)")
+        fig.colorbar(im, ax=ax, label=label, shrink=0.8)
         fig.tight_layout()
         fig.savefig(os.path.join(a.out, f"frame_{k:04d}.png"), dpi=120)
         plt.close(fig)
